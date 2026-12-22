@@ -20,7 +20,8 @@ if [ -n "${MSYSTEM:-}" ]; then
   # ncurses draws through its own Windows console driver
   CFLAGS="$CFLAGS $(pkg-config --cflags ncursesw) -DNCURSES_STATIC"
   LDFLAGS="$LDFLAGS -static"
-  LIBS="${LIBS:-$(pkg-config --static --libs menuw ncursesw)}"
+  # (-lpthread: MinGW's nanosleep() is winpthreads')
+  LIBS="${LIBS:-$(pkg-config --static --libs menuw ncursesw) -lpthread}"
 fi
 LIBS="${LIBS:-$(pkg-config --libs menuw ncursesw 2>/dev/null || echo -lmenuw -lncursesw)}"
 JOBS="${JOBS:-2}"
