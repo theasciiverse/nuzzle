@@ -11,7 +11,8 @@
 # source for each architecture: the system's libmenu exports no symbols
 # (its SDK stub lists none, so new_menu and the rest do not link), and its
 # ncurses is 5.7. That ncurses reads the system's terminfo in
-# /usr/share/terminfo. No Windows build: PDCurses has no menu library.
+# /usr/share/terminfo. Windows x64 and ARM64 (nuzzle-<target>.zip): MSYS2
+# with clang, against MSYS2's ncurses and menu library, linked statically.
 
 name: release
 
@@ -109,8 +110,56 @@ jobs:
           name: ${{ matrix.target }}
           path: dist/*
 
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-gnu, runner: windows-2025, sys: UCRT64, pkg: mingw-w64-ucrt-x86_64 }
+          - { target: aarch64-pc-windows-gnu, runner: windows-11-arm, sys: CLANGARM64, pkg: mingw-w64-clang-aarch64 }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: pwsh
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.sys }}
+          update: false
+          install: git make zip ${{ matrix.pkg }}-clang ${{ matrix.pkg }}-ncurses ${{ matrix.pkg }}-pkgconf
+
+      - name: Build and package
+        env:
+          CC: clang
+        run: |
+          sh asciiverse/build.sh
+          strip out/nuzzle.exe
+          w=$PWD; (cd /tmp && "$w/out/ut_test.exe" > /dev/null)
+          sh asciiverse/package.sh ${{ matrix.target }}
+
+      - name: Only Windows' own DLLs
+        run: |
+          for f in stage/*/*.exe; do
+            echo "$f:"; objdump -p "$f" | sed -n 's/^[[:space:]]*DLL Name: /  /p'
+            if objdump -p "$f" | sed -n 's/^[[:space:]]*DLL Name: //p' | grep -v -i -E '^(kernel32|user32|advapi32|gdi32|shell32|ws2_32|msvcrt|ucrtbase|api-ms-win-.*|bcrypt|ole32|shlwapi|winmm|imm32|version|ntdll|crypt32|iphlpapi|userenv)\.dll$'; then
+              echo "a DLL from outside Windows" >&2; exit 1
+            fi
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
   release:
-    needs: [linux, macos]
+    needs: [linux, macos, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4

@@ -43,7 +43,9 @@ static void nzc_init_mouse() {
 	//
 	mousemask(ALL_MOUSE_EVENTS | REPORT_MOUSE_POSITION | BUTTON1_PRESSED | BUTTON2_RELEASED | BUTTON3_RELEASED, NULL);
 
+#ifndef _WIN32	// Asciiverse: on Windows curses reads the console's mouse events
 	printf("\033[?1003h\n");
+#endif
 
 	mouseinterval(0);
 }
@@ -57,7 +59,9 @@ static void nzc_finish_mouse() {
 	//
 	// Disable mouse movement events, as l = low
 	//
+#ifndef _WIN32
 	printf("\033[?1003l\n");
+#endif
 }
 
 /******************************************************************************
@@ -73,6 +77,13 @@ static void nzc_signal_handler(int sig) {
 }
 
 static void nzc_init_signals() {
+#ifdef _WIN32
+	//
+	// Asciiverse: Windows has no sigaction() and no SIGHUP; closing the
+	// console ends the process.
+	//
+	(void) nzc_signal_handler;
+#else
 	struct sigaction sa;
 
 	memset(&sa, 0, sizeof(sa));
@@ -84,6 +95,7 @@ static void nzc_init_signals() {
 	//
 	sigaction(SIGTERM, &sa, NULL);
 	sigaction(SIGHUP, &sa, NULL);
+#endif
 }
 
 /******************************************************************************
@@ -115,6 +127,14 @@ void nzc_init_curses() {
 	//
 	// Initialize screen.
 	//
+#ifdef _WIN32
+	//
+	// Asciiverse: ncurses draws in the Windows console through its own
+	// console driver only while TERM is unset; a TERM from elsewhere would
+	// send it looking for a terminfo database Windows does not have.
+	//
+	_putenv("TERM=");
+#endif
 	if (initscr() == NULL) {
 		log_exit_str("Unable to initialize the screen.");
 	}

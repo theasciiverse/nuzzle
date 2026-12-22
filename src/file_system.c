@@ -26,6 +26,10 @@
 #include <errno.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifdef _WIN32
+#include <direct.h>
+#include <windows.h>
+#endif
 
 #if defined(__APPLE__)
 #include <mach-o/dyld.h>
@@ -95,6 +99,19 @@ void fs_nuzzle_dir_get(char *path, const int size) {
 	//
 	const char *homedir;
 
+#ifdef _WIN32
+	//
+	// Asciiverse: on Windows the nuzzle folder is %APPDATA%\nuzzle.
+	//
+	if ((homedir = getenv("APPDATA")) == NULL || homedir[0] == '\0') {
+		log_exit_str("APPDATA not set!");
+	}
+	if (snprintf(path, size, "%s/%s", homedir, NUZZLE_DATA_DIR) >= size) {
+		log_exit_str("Path is too long!");
+	}
+	return;
+#endif
+
 	if ((homedir = getenv("HOME")) == NULL || homedir[0] == '\0') {
 		log_exit_str("Home directory not found!");
 	}
@@ -152,7 +169,11 @@ void fs_nuzzle_dir_ensure() {
 		const char tmp = *ptr;
 		*ptr = '\0';
 
+#ifdef _WIN32
+		if (!fs_entry_exists(path, CHECK_DIR) && _mkdir(path) == -1 && errno != EEXIST) {
+#else
 		if (!fs_entry_exists(path, CHECK_DIR) && mkdir(path, S_IRWXU) == -1 && errno != EEXIST) {
+#endif
 			log_exit("Unable to create directory: %s - %s", path, strerror(errno));
 		}
 
@@ -176,6 +197,18 @@ static bool fs_exe_dir_get(char *path, const int size) {
 
 	if (_NSGetExecutablePath(path, &len) != 0) {
 		return false;
+	}
+#elif defined(_WIN32)
+	const DWORD len = GetModuleFileNameA(NULL, path, size);
+
+	if (len == 0 || len >= (DWORD) size) {
+		return false;
+	}
+
+	for (char *p = path; *p != '\0'; p++) {
+		if (*p == '\\') {
+			*p = '/';
+		}
 	}
 #else
 	const ssize_t len = readlink("/proc/self/exe", path, size - 1);

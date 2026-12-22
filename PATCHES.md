@@ -61,6 +61,16 @@ with `bin/build-pkgs.sh`, which is not used here.
   - A mouse event that `getmouse()` cannot read ended the game; it is
     ignored now, in the game and in the menu.
 
+- **Windows**, each under `_WIN32`: the nuzzle folder is
+  `%APPDATA%\nuzzle` and `_mkdir()` makes it (`file_system.c`); the
+  executable's folder, for `cfg/`, comes from `GetModuleFileNameA()`;
+  no `sigaction()` (no `SIGHUP` either; closing the console ends the
+  game), and no mouse-tracking escape codes, since curses reads the
+  console's mouse events itself (`nz_curses.c`); `TERM` is cleared
+  before `initscr()`, because ncurses uses its Windows console driver
+  only without one and would look for a terminfo database otherwise.
+  `asciiverse/package.sh` makes a .zip with `nuzzle.exe` and `cfg/`.
+
 ## Packaging (new files)
 
 - `asciiverse/build.sh`: compiles `src/` (two files at a time) into
@@ -76,8 +86,10 @@ with `bin/build-pkgs.sh`, which is not used here.
   ncurses 6.5 statically, built in the workflow for each architecture
   and reading the system's terminfo: the system's `libmenu` exports no
   symbols at all (its SDK stub lists none), so the menu cannot link
-  against it. No Windows
-  build: PDCurses has no menu library, and the menu is built on it.
+  against it. Windows (x64 and ARM64, from 0.3.2+20230714-av.4): MSYS2
+  with clang, against MSYS2's ncurses and menu library (PDCurses has no
+  menu library), linked statically; ncurses draws through its own
+  Windows console driver. The unit tests run there too.
 - `asciiverse/record-preview.py`: records `asciiverse/nuzzle.cast`, a
   game of Lines played by a driver that reads the board and pieces from
   the screen and picks the placement that clears the most lines.

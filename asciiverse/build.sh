@@ -15,6 +15,13 @@ cd "$(dirname "$0")/.."
 CC="${CC:-cc}"
 CFLAGS="${CFLAGS:--O2}"
 LDFLAGS="${LDFLAGS:-}"
+if [ -n "${MSYSTEM:-}" ]; then
+  # Windows (MSYS2): its ncurses and menu library, linked statically;
+  # ncurses draws through its own Windows console driver
+  CFLAGS="$CFLAGS $(pkg-config --cflags ncursesw) -DNCURSES_STATIC"
+  LDFLAGS="$LDFLAGS -static"
+  LIBS="${LIBS:-$(pkg-config --static --libs menuw ncursesw)}"
+fi
 LIBS="${LIBS:-$(pkg-config --libs menuw ncursesw 2>/dev/null || echo -lmenuw -lncursesw)}"
 JOBS="${JOBS:-2}"
 mkdir -p out/obj
