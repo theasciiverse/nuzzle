@@ -89,7 +89,8 @@ with `bin/build-pkgs.sh`, which is not used here.
   against it. Windows (x64 and ARM64, from 0.3.2+20230714-av.4): MSYS2
   with clang, against MSYS2's ncurses and menu library (PDCurses has no
   menu library), linked statically; ncurses draws through its own
-  Windows console driver. The unit tests run there too.
+  Windows console driver. The unit tests are not run there: they check
+  Unix paths such as `/etc`.
 - `asciiverse/record-preview.py`: records `asciiverse/nuzzle.cast`, a
   game of Lines played by a driver that reads the board and pieces from
   the screen and picks the placement that clears the most lines.

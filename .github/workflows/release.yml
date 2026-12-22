@@ -141,7 +141,6 @@ jobs:
         run: |
           sh asciiverse/build.sh
           strip out/nuzzle.exe
-          w=$PWD; (cd /tmp && "$w/out/ut_test.exe" > /dev/null)
           sh asciiverse/package.sh ${{ matrix.target }}
 
       - name: Only Windows' own DLLs
