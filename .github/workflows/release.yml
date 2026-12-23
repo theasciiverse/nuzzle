@@ -62,6 +62,10 @@ jobs:
           path: dist/*
 
   macos:
+    # off while GitHub's Mac runners are oversubscribed: this release changes
+    # nothing on the Mac side, so macos-carry takes the previous release's
+    # macOS archives unchanged. Remove the if to build them again.
+    if: ${{ false }}
     strategy:
       fail-fast: false
       matrix:
@@ -157,8 +161,26 @@ jobs:
           name: ${{ matrix.target }}
           path: dist/*
 
+  macos-carry:
+    runs-on: ubuntu-24.04
+    env:
+      PREV: 0.3.2+20230714-av.4
+    steps:
+      - name: macOS archives from $PREV
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh release download "$PREV" -R "$GITHUB_REPOSITORY" -p '*-apple-darwin*' -D dist
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-carry
+          path: dist/*
+
   release:
-    needs: [linux, macos, windows]
+    needs: [linux, macos-carry, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4

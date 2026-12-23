@@ -164,7 +164,12 @@ void nzc_init_curses() {
 	// Switch off the cursor.
 	//
 	if (curs_set(0) == ERR) {
+#ifdef _WIN32
+		// Asciiverse: under a pseudo console (ConPTY) MSYS2's ncurses
+		// cannot hide the cursor and returns ERR; play on with it shown
+#else
 		log_exit_str("Unable to set cursor visibility.");
+#endif
 	}
 
 	//

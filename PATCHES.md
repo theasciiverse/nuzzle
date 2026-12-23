@@ -69,6 +69,9 @@ with `bin/build-pkgs.sh`, which is not used here.
   console's mouse events itself (`nz_curses.c`); `TERM` is cleared
   before `initscr()`, because ncurses uses its Windows console driver
   only without one and would look for a terminfo database otherwise.
+  A failed `curs_set(0)` is not fatal on Windows (since
+  0.3.2+20230714-av.5): under a pseudo console (ConPTY) ncurses cannot
+  hide the cursor and returns ERR, so the game plays on with it shown.
   `asciiverse/package.sh` makes a .zip with `nuzzle.exe` and `cfg/`.
 
 ## Packaging (new files)
@@ -115,3 +118,9 @@ macOS: not built here.
 - **How to play it, at the top of README.md.** A short note on installing and
   starting it with av, or from a release archive; the original text follows
   unchanged.
+
+- **macOS archives carried over.** The macOS archives in 0.3.2+20230714-av.5
+  are the ones from 0.3.2+20230714-av.4, unchanged: that release changed
+  only Windows code (`_WIN32`), and GitHub's Mac runners were
+  oversubscribed. The `macos` job is off (`if: ${{ false }}`) and
+  `macos-carry` downloads them instead; remove the `if` to build them again.
